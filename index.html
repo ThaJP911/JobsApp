@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jobs — Application Tracker</title><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json">
+<style>body{margin:0;font-family:-apple-system,sans-serif;background:#0f141b;color:#e8edf2;padding:1rem 1rem 5rem}
+h1{margin:.2rem 0}.card{background:#1a222d;border-radius:14px;padding:1rem;margin:.7rem 0}
+button{background:#2f7de1;color:#fff;border:0;border-radius:10px;padding:.8rem 1rem;font-size:1rem}
+input,select,textarea{width:100%;box-sizing:border-box;padding:.8rem;margin:.3rem 0;border-radius:10px;border:1px solid #33404f;background:#121922;color:#fff;font-size:1rem}
+.bar{height:22px;background:#2f7de1;border-radius:6px;min-width:2px}.row{display:flex;align-items:center;gap:.6rem;margin:.35rem 0}.row span{width:110px}
+.chip{display:inline-block;padding:.25rem .6rem;border-radius:99px;background:#263242;margin:.15rem}
+a{color:#7db8ff}.small{color:#93a3b5;font-size:.85rem}body{font-size:20px}button,input,select,textarea{font-size:1.1rem;padding:.9rem}summary{font-size:1.15rem}.small{font-size:1rem}#app{display:none}body.locked>*:not(#lock){display:none!important}</style></head><body><div id="lock" style="position:fixed;inset:0;background:#0f141b;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;padding:1rem;text-align:center">
+<h2>💼 Jobs <span class="small">v36</span></h2>
+<label style="background:#1d2a3a;padding:1.4rem;border-radius:16px;font-size:1.3rem">⬆ Upload your save file to begin<input type="file" accept=".json" style="display:block;margin-top:.8rem" id="saveInput"></label>
+<button onclick="runSave()" style="padding:1.2rem;font-size:1.3rem;background:#2e7d32;color:#fff;border-radius:12px">▶ Run save file</button>
+<button onclick="apps=[];save();render();document.getElementById('lock').remove()" style="padding:1.2rem;font-size:1.2rem">Create new save file</button>
+</div>
+<script>if(localStorage.getItem('jobsApps')&&JSON.parse(localStorage.getItem('jobsApps')).length)document.getElementById('lock').remove()</script>
+
+
+<h1>💼 Jobs <span class="small">v36</span></h1><div class="small">Application tracker • data stays on this phone</div>
+<div class="card"><button onclick="enableNotifs()">🔔 Enable notifications & reminders</button><div class="small" id="notifState"></div></div><div class="card"><h3>📊 Pipeline</h3><div id="chart"></div><div id="counts"></div></div>
+<div class="card"><h3>➕ Add application</h3>
+<input id="co" placeholder="Company"><input id="role" placeholder="Role"><input id="pay" placeholder="Pay">
+<select id="status"><option>Saved</option><option>Started</option><option selected>Submitted</option><option>Needs info</option><option>Assessment</option><option>Responded</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>Ghosted</option></select>
+<button onclick="addApp()">Add</button></div>
+<div class="card"><h3>📋 Applications</h3><div id="list"></div></div>
+<div class="card"><h3>🔐 Job-site logins</h3>
+<div class="small">Stored only on this phone, locked with your PIN (AES encryption). Never uploaded. Don't reuse your email/bank password here.</div>
+<div id="vaultLock"><input id="pin" type="password" inputmode="numeric" placeholder="PIN (4+ digits)"><button onclick="unlock()">Unlock / set PIN</button></div>
+<div id="vault" style="display:none"></div></div>
+<div class="card"><h3>🔗 Quick links</h3>
+<a href="https://www.indeed.com" target="_blank">Indeed</a> • <a href="https://www.ziprecruiter.com" target="_blank">ZipRecruiter</a> • <a href="https://www.linkedin.com/jobs" target="_blank">LinkedIn</a> • <a href="https://www.glassdoor.com" target="_blank">Glassdoor</a> • <a href="https://www.monster.com" target="_blank">Monster</a></div>
+<script>
+const SEED=[];.map(a=>({co:a[0],role:a[1],pay:a[2],status:"Submitted",date:"2026-12-30",notes:""}));
+let apps=JSON.parse(localStorage.getItem("jobsApps")||"null")||SEED;
+{const kc=apps.find(a=>a.co==="Kansas City Treats");if(!kc)apps.unshift(else Object.assign(kc,localStorage.setItem("jobsApps",JSON.stringify(apps))}
+const LOC={"Garney":"1700 Swift St, North Kansas City, MO 64116","JR & Co":"1201 W 31st St, Kansas City, MO 64108","No Coast":"Grandview, MO 64030 (no street address found)","Vasmark":"Belton, MO 64012 (no street address found)","Accent":"9052 Parkhill St, Lenexa, KS 66215","A+ Insulation":"14324 W 96th Terrace, Lenexa, KS 66215","Hinkle":"12819 S Harris Rd, Greenwood, MO 64034","ReVamp":"753 S 66th Terrace, Kansas City, KS","Ace Garage":"1201 NW Briarcliff Pkwy Ste 100, Kansas City, MO 64116","Aardvark":"13015 6th St, Grandview, MO 64030","Housing Authority":"1124 N 9th St, Kansas City, KS 66101","Price Chopper #105":"5800 Wilson Rd Kansas City MO 64123","Price Chopper #121":"3700 W 95th St Leawood KS","Hy-Vee":"1525 E 23rd St S Independence MO","Blue Valley":"6545 W 151st St, Overland Park, KS 66223","Marriott":"775 Brasilia Ave, Kansas City, MO 64153","Floor Tech":"Grandview MO","BoldHaven":"19740 E 39th Place, Independence, MO 64057","Hot Tub":"Overland Park KS","Maintenance Technician":"Kansas City MO 64154","Kansas City Treats":"16 Kansas Ave, Kansas City, KS 66105"};
+function locOf(a){for(const k in LOC)if(a.co.includes(k))return LOC[k];return ""}
+const CONTACT={"BoldHaven":"Main line 816-670-3366","Marriott":"Hotel main 816-464-2200","Blue Valley":"Main line 913-685-6000","Housing Authority":"Main line 913-281-3300","Aardvark":"Main line 816-945-6070","Ace Garage":"Main line 816-441-4562","ReVamp":"Main line 816-897-7518","Hinkle":"Main line 816-608-8870","A+ Insulation":"Main line 913-281-2250","Accent":"Main line 913-827-7376","Vasmark":"Main line 660-473-3172","Aerotek":"KC office main 913-905-3000","No Coast":"Main line 816-200-1190","Garney":"Main line 816-741-4600","JR & Co":"Main line 816-587-6148","Kansas City Treats":"Lexus (recruiter/HR) direct 785-336-5470 — voicemail 12/30; facility main 913-627-1225"};
+function contactOf(a){for(const k in CONTACT)if(a.co.includes(k))return CONTACT[k];return ""}
+const GIGS=[
+["Adam's Specialty Products","Aquarium & Aviary Service Rep (part-time)","$25/hr","Kansas City, KS — service fish tanks/bird cages, low competition"],
+["N.SITE Market Research","Mystery shopper — college tour eval","$100/visit","Kansas City 64129, nsiteinc.com"],
+["Craigslist KC","Garage clear-out help, Agnes Ave","$25/hr cash","~3 hrs, hauling to curb (posted 12/24)"],
+["Marksman Security","Part-time Security Officer, Toyota site","$20/hr","1111 N Airworld Dr, KC 64153"],
+["CROSSMARK","Retail Reset Merchandiser / demo","varies","KC metro, immediate hire"],
+["ProductReviewJobs","Paid product tester / focus groups","up to $500/study","Remote, CareerBuilder listing"],
+["Tager Appliance Repair","Appliance Repair Tech — will train, paid school","$20/hr training → $26/hr → commission","KC metro, Sun-Thu, company car"],
+["State Tractor & Equipment","Heavy Duty Mechanic apprentice — will train","$20-25/hr entry","Kansas City, KS 66102"],
+["Stake Center Locating","Utility Locate Technician — paid training","$20/hr","KC, outdoors, mark utilities"],
+["DISH/EchoStar","Field Technician — paid training","$22.50/hr","Grain Valley, install Dish/Starlink"],
+["Safelite","Auto Glass Technician Trainee","$20.25 → $24/hr","Kansas City, paid certification"],
+["UMKC","Campus Locksmith (stretch, 4yr exp)","$25-29/hr","Volker Campus, Mon-Fri 7:30-4, union"],
+["Facebook — Clay Eagle","Handyman helper, 1-2 days cash","cash","Posted 12/30, phone in post"],
+["Tolley Cleanouts","Estate/rental cleanout crew","ask","KC metro, text 913-283-3826 — pitch yourself as labor"],
+["Haul of Fame KC","Junk removal / estate cleanout crew","ask","South KC, Waldo-Grandview"],
+["Heartbeat Development","Skilled laborer — build cabins/RV parks","$20-45/hr daily pay","KC, night shift listed"],
+];
+function catOf(a){const t=(a.co+" "+a.role).toLowerCase();
+ if(/construction|laborer|deck|insulation|garage|chimney|remodel|housing/.test(t))return "🏗 Construction";
+ if(/stocker|custodian|janitorial|cleaner|floor|porter|maintenance|marriott|treats|hot tub/.test(t))return "🌙 Night / Facilities";
+ return "📦 Other"}
+function shiftOf(a){const t=(a.co+" "+a.role).toLowerCase();
+ if(/overnight|night|custodian.*overnight/.test(t))return "🌙 Night";
+ if(/construction|laborer|deck|installer|technician|chimney|housing|treats/.test(t))return "☀️ Day";
+ return "🕐 TBD"}
+const STATUSES=["Saved","Started","Submitted","Needs info","Assessment","Responded","Interview","Offer","Rejected","Ghosted"];
+function save(){localStorage.setItem("jobsApps",JSON.stringify(apps));render()}
+function render(){
+ const c={};STATUSES.forEach(s=>c[s]=apps.filter(a=>a.status===s).length);
+ const max=Math.max(1,...Object.values(c));
+ chart.innerHTML=STATUSES.map(s=>`<div class="row"><span>${s}</span><div class="bar" style="width:${c[s]/max*55}%"></div><b>${c[s]}</b></div>`).join("");
+ counts.innerHTML=`<span class="chip">Total ${apps.length}</span><span class="chip">Response rate ${apps.length?Math.round((apps.length-c.Submitted-c.Ghosted)/apps.length*100):0}%</span>`;
+ const cats=[...new Set(apps.map(catOf))];
+ list.innerHTML=cats.map(cat=>`<h4 style="margin:.8rem 0 .3rem">${cat} (${apps.filter(a=>catOf(a)===cat).length})</h4>`+
+  apps.map((a,i)=>({a,i})).filter(x=>catOf(x.a)===cat).map(({a,i})=>`<div class="card" style="background:#141c26;padding:.7rem 1rem"><b>${a.co}</b>${a.status==="Responded"||a.status==="Interview"||a.status==="Offer"?" 📞":""} <span class="small">${shiftOf(a)}</span> <span style="float:right">${a.pay||""}</span>
+ ${locOf(a)?`<div class="small">📍 <span style="user-select:all">${locOf(a)}</span> <a target="_blank" style="font-size:1.3rem;text-decoration:none" href="https://www.google.com/maps/search/${encodeURIComponent(a.co+" "+locOf(a))}">🗺️</a></div>`:""}${contactOf(a)?`<div class="small">☎️ ${contactOf(a)}</div>`:""}${a.responseNote?`<div class="small" style="color:#7dd87d">${a.responseNote}</div>`:""}<details><summary style="padding:.8rem 0;font-size:1.05rem;cursor:pointer">▸ Details</summary><div class="small">${a.role} • ${a.date}</div>
+ <select onchange="apps[${i}].status=this.value;save()">${STATUSES.map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select>
+ <textarea placeholder="Notes" onchange="apps[${i}].notes=this.value;save()">${a.notes||a.next||""}</textarea></details></div>`).join("")).join("");
+}
+function addApp(){if(!co.value)return;apps.unshift({co:co.value,role:role.value,pay:pay.value,status:status.value,date:new Date().toISOString().slice(0,10),notes:""});co.value=role.value=pay.value="";save()}
+render();document.getElementById("gigs").innerHTML=GIGS.map(g=>`<div class="card" style="background:#141c26;padding:.7rem 1rem"><b>${g[0]}</b> <span style="float:right">${g[2]}</span><div class="small">${g[1]}<br>${g[3]}</div></div>`).join("");
+// PIN vault (AES-GCM, local only)
+let vkey=null,creds=[];
+async function derive(pin,salt){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function unlock(){const p=pin.value;if(p.length<4)return alert("PIN 4+ digits");
+ let salt=localStorage.getItem("jobsSalt");
+ if(!salt){salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));localStorage.setItem("jobsSalt",salt)}
+ vkey=await derive(p,Uint8Array.from(atob(salt),c=>c.charCodeAt(0)));
+ const enc=localStorage.getItem("jobsVault");
+ if(enc){try{const [iv,ct]=enc.split(".").map(x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)));
+  creds=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv},vkey,ct)))}catch(e){return alert("Wrong PIN")}}
+ vaultLock.style.display="none";vault.style.display="";renderVault()}
+async function saveVault(){const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},vkey,new TextEncoder().encode(JSON.stringify(creds)));
+ localStorage.setItem("jobsVault",btoa(String.fromCharCode(...iv))+"."+btoa(String.fromCharCode(...new Uint8Array(ct))))}
+function renderVault(){vault.innerHTML=creds.map((c,i)=>`<div class="row"><span>${c.site}</span><div>${c.user}<br><span class="small">${c.pass}${c.note?" • "+c.note:""}</span></div><button onclick="creds.splice(${i},1);saveVault();renderVault()">✕</button></div>`).join("")+
+ `<input id="vs" placeholder="Site (Indeed…)"><input id="vu" placeholder="Username/email"><input id="vp" placeholder="Password (or: emailed code)"><input id="vn" placeholder="Note (e.g. sends email token)"><button onclick="creds.push({site:vs.value,user:vu.value,pass:vp.value,note:vn.value});saveVault();renderVault()">Save login</button>`}
+</script><script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>r.update());
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!sessionStorage.getItem('jobsReloaded')){sessionStorage.setItem('jobsReloaded','1');location.reload()}})}
+async function enableNotifs(){if(!('Notification' in window))return notifState.textContent='Notifications not supported here — open from Home Screen icon (iOS 16.4+).';
+ const p=await Notification.requestPermission();notifState.textContent='Notifications: '+p;
+ if(p==='granted'){const reg=await navigator.serviceWorker.ready;
+  reg.showNotification('Jobs reminders on',{body:'Call Lexus at Kansas City Treats tomorrow 9 AM — 785-336-5470'});
+  // local reminder check each open: due dates today
+  apps.filter(a=>a.due&&a.due<=new Date().toISOString().slice(0,10)).forEach(a=>reg.showNotification('Job follow-up due',{body:a.co+' — '+(a.notes||a.status)}));}}
+</script>
+<button onclick="document.getElementById('menu').style.display=document.getElementById('menu').style.display==='block'?'none':'block'" style="position:fixed;top:.6rem;right:.6rem;z-index:50;font-size:1.6rem">☰</button>
+<div id="menu" class="card" style="display:none;position:fixed;top:4rem;right:.6rem;z-index:50;width:85vw;max-height:80vh;overflow:auto">
+<h3>☰ Menu / Settings</h3>
+<button onclick="exportSave()">⬇ Export save file</button><button onclick="exportExcel()">⬇ Download Excel (.csv)</button>
+<div id="charts"></div>
+</div>
+<script>
+function importSave(inp){inp.files[0].text().then(txt=>{apps=JSON.parse(txt);save();render();alert('Save loaded: '+apps.length+' jobs')})}
+function exportSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(apps,null,1)],{type:'application/json'}));a.download='jobs-save.json';a.click()}
+function runSave(){const i=document.getElementById('saveInput');if(!i.files.length)return alert('Pick your save file first');importSave(i);document.getElementById('lock').remove()}
+function exportExcel(){const rows=[["Company","Role","Pay","Shift","Category","Applied","Status","Responded","Days to respond","Address","Contact","Notes"]];
+apps.forEach(a=>rows.push([a.co,a.role,a.pay,shiftOf(a),catOf(a),a.date,a.status,a.responded||"",(a.responded?"0":""),locOf(a),contactOf(a),a.notes||""]));
+const csv=rows.map(r=>r.map(c=>'"'+String(c||"").replace(/"/g,'""')+'"').join(",")).join("\n");
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='jobs.csv';a.click()}
+function drawCharts(){const byCat={},byStatus={},byShift={},pay=[];
+apps.forEach(a=>{byCat[catOf(a)]=(byCat[catOf(a)]||0)+1;byStatus[a.status]=(byStatus[a.status]||0)+1;byShift[shiftOf(a)]=(byShift[shiftOf(a)]||0)+1;
+const m=String(a.pay).match(/\$?([0-9.]+)/);if(m)pay.push([a.co,parseFloat(m[1])])});
+const bar=(t,o)=>'<h4>'+t+'</h4>'+Object.entries(o).map(([k,v])=>`<div>${k} <span style="display:inline-block;background:#4da3ff;height:1.1rem;width:${v*14}px"></span> ${v}</div>`).join("");
+charts.innerHTML=bar('By category',byCat)+bar('By status',byStatus)+bar('By shift',byShift)+
+'<h4>Pay (low end $/hr)</h4>'+pay.sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>`<div>${k} <span style="display:inline-block;background:#7dd87d;height:1.1rem;width:${v*5}px"></span> $${v}</div>`).join("")+
+`<p>Response rate: ${apps.filter(a=>['Responded','Interview','Offer'].includes(a.status)).length}/${apps.length}</p>`}
+setTimeout(drawCharts,300);
+</script>
+</body></html>
