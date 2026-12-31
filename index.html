@@ -8,7 +8,7 @@ input,select,textarea{width:100%;box-sizing:border-box;padding:.8rem;margin:.3re
 .chip{display:inline-block;padding:.25rem .6rem;border-radius:99px;background:#263242;margin:.15rem}
 a{color:#7db8ff}.small{color:#93a3b5;font-size:.85rem}body{font-size:20px}button,input,select,textarea{font-size:1.1rem;padding:.9rem}summary{font-size:1.15rem}.small{font-size:1rem}#app{display:none}body.locked>*:not(#lock){display:none!important}</style></head><body>
 
-<h1>💼 Jobs <span class="small">.42</span></h1><div class="small">Application tracker • data stays on this phone</div>
+<h1>💼 Jobs <span class="small">.43</span></h1><div class="small">Application tracker • data stays on this phone</div>
 <div class="card"><button onclick="enableNotifs()">🔔 Enable notifications & reminders</button><div class="small" id="notifState"></div></div><div class="card"><h3>📊 Pipeline</h3><div id="chart"></div><div id="counts"></div></div>
 <div class="card"><h3>➕ Add application</h3>
 <input id="co" placeholder="Company"><input id="role" placeholder="Role"><input id="pay" placeholder="Pay">
@@ -56,7 +56,7 @@ function shiftOf(a){const t=(a.co+" "+a.role).toLowerCase();
  if(/construction|laborer|deck|installer|technician|chimney|housing|treats/.test(t))return "☀️ Day";
  return "🕐 TBD"}
 const STATUSES=["Saved","Started","Submitted","Needs info","Assessment","Responded","Interview","Offer","Rejected","Ghosted"];
-function save(){localStorage.setItem("jobsApps",JSON.stringify(apps));render()}
+function saveApps(){localStorage.setItem("jobsApps",JSON.stringify(apps));render()}
 function render(){
  const c={};STATUSES.forEach(s=>c[s]=apps.filter(a=>a.status===s).length);
  const max=Math.max(1,...Object.values(c));
@@ -66,10 +66,10 @@ function render(){
  list.innerHTML=cats.map(cat=>`<h4 style="margin:.8rem 0 .3rem">${cat} (${apps.filter(a=>catOf(a)===cat).length})</h4>`+
   apps.map((a,i)=>({a,i})).filter(x=>catOf(x.a)===cat).map(({a,i})=>`<div class="card" style="background:#141c26;padding:.7rem 1rem"><b>${a.co}</b>${a.status==="Responded"||a.status==="Interview"||a.status==="Offer"?" 📞":""} <span class="small">${shiftOf(a)}</span> <span style="float:right">${a.pay||""}</span>
  ${locOf(a)?`<div class="small">📍 <span style="user-select:all">${locOf(a)}</span> <a target="_blank" style="font-size:1.3rem;text-decoration:none" href="https://www.google.com/maps/search/${encodeURIComponent(a.co+" "+locOf(a))}">🗺️</a></div>`:""}${contactOf(a)?`<div class="small">☎️ ${contactOf(a)}</div>`:""}${a.responseNote?`<div class="small" style="color:#7dd87d">${a.responseNote}</div>`:""}<details><summary style="padding:.8rem 0;font-size:1.05rem;cursor:pointer">▸ Details</summary><div class="small">${a.role} • ${a.date}</div>
- <select onchange="apps[${i}].status=this.value;save()">${STATUSES.map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select>
- <textarea placeholder="Notes" onchange="apps[${i}].notes=this.value;save()">${a.notes||a.next||""}</textarea></details></div>`).join("")).join("");
+ <select onchange="apps[${i}].status=this.value;saveApps()">${STATUSES.map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select>
+ <textarea placeholder="Notes" onchange="apps[${i}].notes=this.value;saveApps()">${a.notes||a.next||""}</textarea></details></div>`).join("")).join("");
 }
-function addApp(){if(!co.value)return;apps.unshift({co:co.value,role:role.value,pay:pay.value,status:status.value,date:new Date().toISOString().slice(0,10),notes:""});co.value=role.value=pay.value="";save()}
+function addApp(){if(!co.value)return;apps.unshift({co:co.value,role:role.value,pay:pay.value,status:status.value,date:new Date().toISOString().slice(0,10),notes:""});co.value=role.value=pay.value="";saveApps()}
 render();document.getElementById("gigs").innerHTML=GIGS.map(g=>`<div class="card" style="background:#141c26;padding:.7rem 1rem"><b>${g[0]}</b> <span style="float:right">${g[2]}</span><div class="small">${g[1]}<br>${g[3]}</div></div>`).join("");
 // PIN vault (AES-GCM, local only)
 let vkey=null,creds=[];
@@ -105,7 +105,7 @@ async function enableNotifs(){if(!('Notification' in window))return notifState.t
 <div id="charts"></div>
 </div>
 <script>
-function importSave(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{apps=JSON.parse(r.result);save();render();alert('Save loaded: '+apps.length+' jobs')}catch(e){alert('Bad save file: '+e.message)}};r.readAsText(f)}
+function importSave(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{apps=JSON.parse(r.result);saveApps();render();alert('Save loaded: '+apps.length+' jobs')}catch(e){alert('Bad save file: '+e.message)}};r.readAsText(f)}
 function exportSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(apps,null,1)],{type:'application/json'}));a.download='jobs-save.json';a.click()}
 function runSave(){const i=document.getElementById('saveInput');if(!i.files.length)return alert('Pick your save file first');importSave(i);document.getElementById('lock').remove()}
 function exportExcel(){const rows=[["Company","Role","Pay","Shift","Category","Applied","Status","Responded","Days to respond","Address","Contact","Notes"]];
