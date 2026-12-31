@@ -101,7 +101,7 @@ async function enableNotifs(){if(!('Notification' in window))return notifState.t
 <button onclick="document.getElementById('menu').style.display=document.getElementById('menu').style.display==='block'?'none':'block'" style="position:fixed;top:.6rem;right:.6rem;z-index:50;font-size:1.6rem">☰</button>
 <div id="menu" class="card" style="display:none;position:fixed;top:4rem;right:.6rem;z-index:50;width:85vw;max-height:80vh;overflow:auto">
 <h3>☰ Menu / Settings</h3>
-<button onclick="exportSave()">⬇ Export save file</button><button onclick="exportExcel()">⬇ Download Excel (.csv)</button>
+<label style="display:block;background:#1d2a3a;padding:1rem;border-radius:12px;margin:.5rem 0">⬆ Upload save file<input type="file" accept=".json" style="display:block;margin-top:.5rem" onchange="importSave(this)"></label><button onclick="exportSave()">⬇ Export save file</button><button onclick="exportExcel()">⬇ Download Excel (.csv)</button>
 <div id="charts"></div>
 </div>
 <script>
