@@ -8,7 +8,7 @@ input,select,textarea{width:100%;box-sizing:border-box;padding:.8rem;margin:.3re
 .chip{display:inline-block;padding:.25rem .6rem;border-radius:99px;background:#263242;margin:.15rem}
 a{color:#7db8ff}.small{color:#93a3b5;font-size:.85rem}body{font-size:20px}button,input,select,textarea{font-size:1.1rem;padding:.9rem}summary{font-size:1.15rem}.small{font-size:1rem}#app{display:none}body.locked>*:not(#lock){display:none!important}</style></head><body>
 
-<h1>💼 Jobs <span class="small">.40</span></h1><div class="small">Application tracker • data stays on this phone</div>
+<h1>💼 Jobs <span class="small">.41</span></h1><div class="small">Application tracker • data stays on this phone</div>
 <div class="card"><button onclick="enableNotifs()">🔔 Enable notifications & reminders</button><div class="small" id="notifState"></div></div><div class="card"><h3>📊 Pipeline</h3><div id="chart"></div><div id="counts"></div></div>
 <div class="card"><h3>➕ Add application</h3>
 <input id="co" placeholder="Company"><input id="role" placeholder="Role"><input id="pay" placeholder="Pay">
@@ -101,11 +101,11 @@ async function enableNotifs(){if(!('Notification' in window))return notifState.t
 <button onclick="document.getElementById('menu').style.display=document.getElementById('menu').style.display==='block'?'none':'block'" style="position:fixed;top:.6rem;right:.6rem;z-index:50;font-size:1.6rem">☰</button>
 <div id="menu" class="card" style="display:none;position:fixed;top:4rem;right:.6rem;z-index:50;width:85vw;max-height:80vh;overflow:auto">
 <h3>☰ Menu / Settings</h3>
-<label style="display:block;background:#1d2a3a;padding:1rem;border-radius:12px;margin:.5rem 0">⬆ Upload save file<input type="file" accept=".json" style="display:block;margin-top:.5rem" onchange="importSave(this)"></label><button onclick="exportSave()">⬇ Export save file</button><button onclick="exportExcel()">⬇ Download Excel (.csv)</button>
+<label style="display:block;background:#1d2a3a;padding:1rem;border-radius:12px;margin:.5rem 0">⬆ Upload save file<input type="file" accept="application/json,.json,text/plain" style="display:block;margin-top:.5rem" onchange="importSave(this)"></label><button onclick="exportSave()">⬇ Export save file</button><button onclick="exportExcel()">⬇ Download Excel (.csv)</button>
 <div id="charts"></div>
 </div>
 <script>
-function importSave(inp){inp.files[0].text().then(txt=>{apps=JSON.parse(txt);save();render();alert('Save loaded: '+apps.length+' jobs')})}
+function importSave(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{apps=JSON.parse(r.result);save();render();alert('Save loaded: '+apps.length+' jobs')}catch(e){alert('Bad save file: '+e.message)}};r.readAsText(f)}
 function exportSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(apps,null,1)],{type:'application/json'}));a.download='jobs-save.json';a.click()}
 function runSave(){const i=document.getElementById('saveInput');if(!i.files.length)return alert('Pick your save file first');importSave(i);document.getElementById('lock').remove()}
 function exportExcel(){const rows=[["Company","Role","Pay","Shift","Category","Applied","Status","Responded","Days to respond","Address","Contact","Notes"]];
